@@ -135,7 +135,7 @@ $('aus').onclick = ausblenden;
 const knoepfe = () => { const leer = !$('name').value.trim(); $('zeigen').disabled = leer; $('merken').disabled = leer; };
 for (const f of [$('name'), $('rolle')]) {
   f.addEventListener('input', knoepfe);
-  f.addEventListener('keydown', (e) => { if (e.key === 'Enter') einblenden(); if (e.key === 'Escape') ausblenden(); });
+  f.addEventListener('keydown', (e) => { if (e.key === 'Escape') ausblenden(); });
 }
 knoepfe();
 
@@ -144,13 +144,14 @@ const liste = () => lesen('fecg-stream-liste', []);
 function zeichnen() {
   const box = $('liste'); box.textContent = '';
   const l = liste();
-  if (!l.length) { const t = document.createElement('p'); t.className = 'leer'; t.textContent = 'Noch nichts gemerkt. Namen eintippen und „Aktuellen Text merken“ drücken, dann reicht beim nächsten Mal ein Klick.'; box.append(t); return; }
+  if (!l.length) { const t = document.createElement('p'); t.className = 'leer'; t.textContent = 'Noch nichts gemerkt. Namen eintippen und „Aktuellen Text merken“ drücken, dann reicht beim nächsten Mal ein Klick zum Übernehmen und „Einblenden“.'; box.append(t); return; }
   l.forEach((e, i) => {
     const z = document.createElement('div'); z.className = 'eintrag';
-    const los = document.createElement('button'); los.type = 'button'; los.className = 'los'; los.title = 'Einblenden';
+    const los = document.createElement('button'); los.type = 'button'; los.className = 'los'; los.title = 'In die Felder übernehmen (blendet noch nicht ein)';
     const b = document.createElement('b'); b.textContent = e.name; const s = document.createElement('small'); s.textContent = e.rolle || '';
     los.append(b, s);
-    los.onclick = () => { $('name').value = e.name; $('rolle').value = e.rolle || ''; knoepfe(); einblenden(); };
+    // nur übernehmen: eingeblendet wird ausschließlich mit dem Knopf „Einblenden“ (Lucien 20.12.2026)
+    los.onclick = () => { $('name').value = e.name; $('rolle').value = e.rolle || ''; knoepfe(); };
     const weg = document.createElement('button'); weg.type = 'button'; weg.className = 'weg'; weg.textContent = '×'; weg.title = 'Aus der Liste löschen'; weg.setAttribute('aria-label', e.name + ' löschen');
     weg.onclick = () => { const n = liste(); n.splice(i, 1); schreiben('fecg-stream-liste', n); zeichnen(); };
     z.append(los, weg); box.append(z);
