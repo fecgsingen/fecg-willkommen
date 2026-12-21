@@ -25,3 +25,17 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
+      - name: Alte gemergte Branches löschen
+        # Nur Branches, deren Stand genau der eines gemergten PRs ist (keine neuen Commits). Lucien 21.12.2026.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for seite in 1 2 3 4 5; do
+            gh api "repos/$REPO/pulls?state=closed&per_page=100&page=$seite" \
+              --jq '.[] | select(.merged_at != null and .head.repo.full_name == $ENV.REPO) | "\(.head.ref) \(.head.sha)"'
+          done | while read -r zweig sha; do
+            aktuell=$(gh api "repos/$REPO/git/refs/heads/$zweig" --jq .object.sha 2>/dev/null) || continue
+            [ "$aktuell" = "$sha" ] && gh api -X DELETE "repos/$REPO/git/refs/heads/$zweig" >/dev/null && echo "gelöscht: $zweig"
+          done || true
