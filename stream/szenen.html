@@ -47,7 +47,7 @@ body[data-szene="bauchbinde"] #s-bauchbinde, body[data-szene="ecke"] #s-ecke { d
 @keyframes aufziehen { to { clip-path: inset(0 0 0 0); } }
 @keyframes zuziehen { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
 
-/* ---------- Bauchbinde, ruhige Fassung (Standard, alte Fassung mit &design=1): eine Platte wie die Logo-Ecke, schmaler Farbstreifen links ---------- */
+/* ---------- Bauchbinde, ruhige Fassung (Standard 14.11. bis 22.12.2026, jetzt &design=2): eine Platte wie die Logo-Ecke, schmaler Farbstreifen links ---------- */
 .binde.neu { left: 96px; bottom: 96px; filter: none; }
 .binde.neu .wuerfel { display: none; }
 .binde.neu .streifen { display: block; }
@@ -67,6 +67,31 @@ body[data-szene="bauchbinde"] #s-bauchbinde, body[data-szene="ecke"] #s-ecke { d
 @keyframes nraus { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
 @keyframes nstreif { to { transform: scaleY(1); } }
 @keyframes ntext { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Bauchbinde, Standard seit 22.12.2026: Farbstreifen zieht sich auf, die Platte gleitet daraus hervor, Text folgt; zurück umgekehrt ---------- */
+.binde.gleit { left: 96px; bottom: 96px; filter: none; }
+.binde.gleit .wuerfel { display: none; }
+.binde.gleit .karte { min-width: 0; padding: 22px 52px 24px 40px; border-radius: 6px; background: none; backdrop-filter: none; clip-path: inset(-50px calc(100% - 8px) -50px 0); }
+.binde.gleit .karte::after { content: none; }
+.binde.gleit .karte::before { content: ""; position: absolute; inset: 0 0 0 8px; border-radius: 0 6px 6px 0; background: #131a30; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+/* Text verschwindet hinter dem Streifen, nicht darüber */
+.binde.gleit .text { position: relative; overflow: hidden; margin-left: -32px; padding-left: 32px; }
+.binde.gleit .streifen { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; border-radius: 6px 0 0 6px; }
+.binde.gleit .name { font-size: 54px; font-weight: 700; line-height: 1.14; letter-spacing: -.015em; }
+.binde.gleit .rolle { margin-top: 5px; font-size: 29px; font-weight: 500; line-height: 1.25; letter-spacing: 0; text-transform: none; color: #b9c4e4; }
+.binde.gleit.an .streifen { animation: gstreif .45s cubic-bezier(.3,0,.1,1) both; }
+.binde.gleit.an .karte { animation: gauf .85s .28s cubic-bezier(.6,0,.12,1) both; }
+.binde.gleit.an .name { animation: gtext .8s .5s cubic-bezier(.16,.9,.25,1) both; }
+.binde.gleit.an .rolle { animation: gtext .8s .62s cubic-bezier(.16,.9,.25,1) both; }
+.binde.gleit.aus .rolle { animation: gtextweg .3s cubic-bezier(.5,0,.9,.5) both; }
+.binde.gleit.aus .name { animation: gtextweg .3s .06s cubic-bezier(.5,0,.9,.5) both; }
+.binde.gleit.aus .karte { animation: gzu .55s .16s cubic-bezier(.6,0,.15,1) both; }
+.binde.gleit.aus .streifen { animation: gstreif .32s .62s cubic-bezier(.6,0,.9,.4) reverse both; }
+@keyframes gstreif { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes gauf { from { clip-path: inset(-50px calc(100% - 8px) -50px 0); } to { clip-path: inset(-50px -50px -50px -50px); } }
+@keyframes gzu { from { clip-path: inset(-50px -50px -50px -50px); } to { clip-path: inset(-50px calc(100% - 8px) -50px 0); } }
+@keyframes gtext { from { opacity: 0; transform: translateX(-56px); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes gtextweg { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-36px); } }
 
 /* ---------- Ecke: kleines Logo + LIVE ---------- */
 /* 14.11.2026: Logo und LIVE sitzen auf einer dunklen Platte, sonst ist das weiße „Singen“ auf hellem Bild nicht lesbar */
@@ -144,7 +169,7 @@ body[data-szene="bauchbinde"] #s-bauchbinde, body[data-szene="ecke"] #s-ecke { d
     wuerfel.appendChild(w);
   }
   let timer, wegTimer;
-  const BASIS = p.get('design') === '1' ? 'binde' : 'binde neu'; // ruhige Fassung ist Standard seit 14.11.2026, die alte mit Würfeln: &design=1 binde.className = BASIS;
+  const BASIS = { 1: 'binde', 2: 'binde neu' }[p.get('design')] || 'binde gleit'; // Standard seit 22.12.2026, davor ruhige Fassung (&design=2) und die alte mit Würfeln (&design=1) binde.className = BASIS;
   function zeigen(name, rolle, dauer) {
     clearTimeout(timer);
     $('b-name').textContent = name || ''; $('b-rolle').textContent = rolle || '';
