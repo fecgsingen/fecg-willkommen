@@ -79,21 +79,6 @@ body[data-szene="bauchbinde"] #s-bauchbinde, body[data-szene="ecke"] #s-ecke { d
 .binde.gleit .streifen { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; border-radius: 6px 0 0 6px; }
 .binde.gleit .name { font-size: 54px; font-weight: 700; line-height: 1.14; letter-spacing: -.015em; }
 .binde.gleit .rolle { margin-top: 5px; font-size: 29px; font-weight: 500; line-height: 1.25; letter-spacing: 0; text-transform: none; color: #b9c4e4; }
-.binde.gleit.an .streifen { animation: gstreif .45s cubic-bezier(.3,0,.1,1) both; }
-.binde.gleit.an .karte { animation: gauf .85s .28s cubic-bezier(.6,0,.12,1) both; }
-.binde.gleit.an .name { animation: gtext .8s .5s cubic-bezier(.16,.9,.25,1) both; }
-.binde.gleit.an .rolle { animation: gtext .8s .62s cubic-bezier(.16,.9,.25,1) both; }
-.binde.gleit.aus .rolle { animation: gtextweg .3s cubic-bezier(.5,0,.9,.5) both; }
-.binde.gleit.aus .name { animation: gtextweg .3s .06s cubic-bezier(.5,0,.9,.5) both; }
-.binde.gleit.aus .karte { animation: gzu .55s .16s cubic-bezier(.6,0,.15,1) both; }
-/* eigener Name nötig: gleicher Name wie beim Einblenden startet nicht neu, der Streifen war dann sofort weg (22.12.2026) */
-.binde.gleit.aus .streifen { animation: gstreifweg .32s .62s cubic-bezier(.6,0,.9,.4) both; }
-@keyframes gstreif { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes gstreifweg { from { transform: scaleY(1); } to { transform: scaleY(0); } }
-@keyframes gauf { from { clip-path: inset(-50px calc(100% - 8px) -50px 0); } to { clip-path: inset(-50px -50px -50px -50px); } }
-@keyframes gzu { from { clip-path: inset(-50px -50px -50px -50px); } to { clip-path: inset(-50px calc(100% - 8px) -50px 0); } }
-@keyframes gtext { from { opacity: 0; transform: translateX(-56px); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes gtextweg { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-36px); } }
 
 /* ---------- Ecke: kleines Logo + LIVE ---------- */
 /* 14.11.2026: Logo und LIVE sitzen auf einer dunklen Platte, sonst ist das weiße „Singen“ auf hellem Bild nicht lesbar */
@@ -171,17 +156,40 @@ body[data-szene="bauchbinde"] #s-bauchbinde, body[data-szene="ecke"] #s-ecke { d
     wuerfel.appendChild(w);
   }
   let timer, wegTimer;
+  // Gleitende Fassung: ein Ablauf für beide Richtungen. Ausblenden spielt genau diese Animationen rückwärts ab (Lucien 22.12.2026).
+  const GESAMT = 1420, ZU = 'inset(-50px calc(100% - 8px) -50px 0px)', AUF = 'inset(-50px -50px -50px -50px)';
+  const TEXT = [{ opacity: 0, transform: 'translateX(-56px)' }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'translateX(0)' }];
+  const ABLAUF = [
+    ['.streifen', [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 0, 450, 'cubic-bezier(.3,0,.1,1)'],
+    ['.karte', [{ clipPath: ZU }, { clipPath: AUF }], 280, 850, 'cubic-bezier(.6,0,.12,1)'],
+    ['.name', TEXT, 500, 800, 'cubic-bezier(.16,.9,.25,1)'],
+    ['.rolle', TEXT, 620, 800, 'cubic-bezier(.16,.9,.25,1)'],
+  ];
+  let lauf = [], zurueck = false;
+  const gleiten = () => {
+    lauf.forEach((a) => a.cancel()); zurueck = false;
+    // endDelay macht alle gleich lang, sonst liefen sie rückwärts versetzt
+    lauf = ABLAUF.map(([wo, bilder, delay, duration, easing]) => binde.querySelector(wo).animate(bilder, { delay, duration, easing, endDelay: GESAMT - delay - duration, fill: 'both' }));
+  };
   const BASIS = { 1: 'binde', 2: 'binde neu' }[p.get('design')] || 'binde gleit'; // Standard seit 22.12.2026, davor ruhige Fassung (&design=2) und die alte mit Würfeln (&design=1) binde.className = BASIS;
   function zeigen(name, rolle, dauer) {
     clearTimeout(timer);
     $('b-name').textContent = name || ''; $('b-rolle').textContent = rolle || '';
     clearTimeout(wegTimer);
     binde.className = BASIS; void binde.offsetWidth; binde.className = BASIS + ' an';
+    if (BASIS === 'binde gleit') gleiten();
     if (dauer > 0) timer = setTimeout(verstecken, dauer * 1000);
   }
   // nach dem Ausblenden die Klasse ganz wegnehmen: dann ist sicher nichts mehr zu sehen
   function verstecken() {
     clearTimeout(timer); if (!binde.classList.contains('an')) return;
+    if (BASIS === 'binde gleit') {
+      // Das Dock schickt jeden Befehl doppelt (Kanal + Speicher). Eigener Merker, weil playbackRate erst verzögert umspringt und ein zweites reverse() wieder vorwärts liefe.
+      if (zurueck) return; zurueck = true;
+      const dieser = lauf; lauf.forEach((a) => a.reverse());
+      Promise.all(lauf.map((a) => a.finished)).then(() => { if (lauf === dieser) binde.className = BASIS; }).catch(() => {});
+      return;
+    }
     binde.className = BASIS + ' aus'; clearTimeout(wegTimer); wegTimer = setTimeout(() => { binde.className = BASIS; }, 1100);
   }
   function befehl(b) {
