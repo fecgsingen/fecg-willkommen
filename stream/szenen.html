@@ -86,8 +86,10 @@ body[data-szene="bauchbinde"] #s-bauchbinde, body[data-szene="ecke"] #s-ecke { d
 .binde.gleit.aus .rolle { animation: gtextweg .3s cubic-bezier(.5,0,.9,.5) both; }
 .binde.gleit.aus .name { animation: gtextweg .3s .06s cubic-bezier(.5,0,.9,.5) both; }
 .binde.gleit.aus .karte { animation: gzu .55s .16s cubic-bezier(.6,0,.15,1) both; }
-.binde.gleit.aus .streifen { animation: gstreif .32s .62s cubic-bezier(.6,0,.9,.4) reverse both; }
+/* eigener Name nötig: gleicher Name wie beim Einblenden startet nicht neu, der Streifen war dann sofort weg (22.12.2026) */
+.binde.gleit.aus .streifen { animation: gstreifweg .32s .62s cubic-bezier(.6,0,.9,.4) both; }
 @keyframes gstreif { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes gstreifweg { from { transform: scaleY(1); } to { transform: scaleY(0); } }
 @keyframes gauf { from { clip-path: inset(-50px calc(100% - 8px) -50px 0); } to { clip-path: inset(-50px -50px -50px -50px); } }
 @keyframes gzu { from { clip-path: inset(-50px -50px -50px -50px); } to { clip-path: inset(-50px calc(100% - 8px) -50px 0); } }
 @keyframes gtext { from { opacity: 0; transform: translateX(-56px); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
